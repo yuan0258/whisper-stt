@@ -1,0 +1,13 @@
+[project]
+name = "whisper-intel"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "faster-whisper>=1.2.1",
+    "google-genai>=1.60.0",
+    "moviepy>=2.2.1",
+    "static-ffmpeg>=3.0",
+    "whisperx>=3.7.6",
+]
