@@ -1,5 +1,6 @@
 import click
 import os
+import sys
 import subprocess
 import datetime
 import static_ffmpeg
@@ -8,9 +9,10 @@ import whisperx
 from faster_whisper import WhisperModel
 import time
 from dotenv import load_dotenv
+from pathlib import Path
 
 load_dotenv()
-GEMINI_API_KEY = os.getenv("OPENAI_API_KEY")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 static_ffmpeg.add_paths()
 
@@ -76,7 +78,7 @@ def main(video_path, remux_only):
         segments, _ = model.transcribe(video_path, beam_size=5, language="zh")
         raw_data = [{"start": s.start, "end": s.end, "text": s.text} for s in segments]
         
-        # 2. WhisperX 對齊 (原始)
+        # 2. WhisperX 對齊 (原始)*
         model_a, metadata = whisperx.load_align_model(language_code="zh", device="cpu")
         audio = whisperx.load_audio(video_path)
         raw_aligned = whisperx.align(raw_data, model_a, metadata, audio, "cpu")["segments"]
@@ -86,11 +88,15 @@ def main(video_path, remux_only):
         gemini_data = gemini_correct_text(raw_aligned)
         if gemini_data:
             save_srt(gemini_data, fix_srt)
-        
+        # 如果是封裝後的環境，使用 sys.executable；否則使用 __file__
+        if getattr(sys, 'frozen', False):
+            script_name = Path(sys.executable).name
+        else:
+            script_name = Path(__file__).name
         click.echo("\n--- ✅ 字幕產生完成 ---")
         click.echo(f"請比對:\n1. {raw_srt} (原始)\n2. {fix_srt} (Gemini修正)")
         click.echo("您可以手動修改上述檔案。完成後，執行以下指令壓制影片：")
-        click.echo(f"uv run transcribe_compare.py {video_path} --remux_only")
+        click.echo(f"uv run {script_name} {video_path} --remux_only")
         return
 
     # 4. 壓制影片邏輯 (remux_only)
